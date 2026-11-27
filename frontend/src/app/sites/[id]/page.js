@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import CrowdBadge from '@/components/CrowdBadge';
+import ThreeCard from '@/components/ThreeCard';
 import { api } from '@/lib/api';
 import { formatINR } from '@/lib/utils';
 
@@ -255,57 +256,59 @@ export default function SiteDetailPage() {
         <div className="space-y-6">
           {site.isBookable ? (
             /* Bookable Site Card */
-            <div className="glass-panel-gold p-6 sm:p-7 rounded-3xl space-y-6 sticky top-28 shadow-glass-card">
-              <div className="border-b border-sandstone-200 dark:border-white/[0.08] pb-4">
-                <span className="text-xs uppercase tracking-widest font-semibold text-gold-600 dark:text-gold-400 block">
-                  Verified Online Ticketing
-                </span>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <div>
-                    <span className="text-3xl font-serif font-bold text-gold-gradient">
-                      {formatINR(site.entryFee)}
-                    </span>
-                    <span className="text-xs text-charcoal-500 dark:text-charcoal-400 ml-1.5 font-light">/ visitor</span>
+            <ThreeCard maxTilt={8} glare={true} holographic={true} className="sticky top-28 rounded-3xl">
+              <div className="glass-panel-gold p-6 sm:p-7 rounded-3xl space-y-6 shadow-glass-card">
+                <div className="border-b border-sandstone-200 dark:border-white/[0.08] pb-4">
+                  <span className="text-xs uppercase tracking-widest font-semibold text-gold-600 dark:text-gold-400 block">
+                    Verified Online Ticketing
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <div>
+                      <span className="text-3xl font-serif font-bold text-gold-gradient">
+                        {formatINR(site.entryFee)}
+                      </span>
+                      <span className="text-xs text-charcoal-500 dark:text-charcoal-400 ml-1.5 font-light">/ visitor</span>
+                    </div>
+                    <CrowdBadge crowdStatus={site.crowdStatus} />
                   </div>
-                  <CrowdBadge crowdStatus={site.crowdStatus} />
                 </div>
+
+                {/* Slot / Hours info */}
+                <div className="space-y-3 text-xs text-charcoal-600 dark:text-charcoal-300 font-light">
+                  <div className="flex items-center justify-between py-1.5 border-b border-sandstone-200 dark:border-white/[0.06]">
+                    <span className="flex items-center gap-1.5 font-medium text-charcoal-900 dark:text-ivory-100">
+                      <Clock className="w-4 h-4 text-gold-600 dark:text-gold-400" /> Opening Hours
+                    </span>
+                    <span className="font-mono text-charcoal-800 dark:text-ivory-200">{site.openingHours || '09:00 AM - 05:30 PM'}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between py-1.5 border-b border-sandstone-200 dark:border-white/[0.06]">
+                    <span className="flex items-center gap-1.5 font-medium text-charcoal-900 dark:text-ivory-100">
+                      <ShieldCheck className="w-4 h-4 text-gold-600 dark:text-gold-400" /> Slot Control
+                    </span>
+                    <span className="text-emerald-600 dark:text-emerald-300 font-medium">Safe Capacity Cap</span>
+                  </div>
+
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="flex items-center gap-1.5 font-medium text-charcoal-900 dark:text-ivory-100">
+                      <Ticket className="w-4 h-4 text-gold-600 dark:text-gold-400" /> Ticket Type
+                    </span>
+                    <span>Cryptographic QR Pass</span>
+                  </div>
+                </div>
+
+                <Link
+                  href={bookingUrl}
+                  className="btn-gold w-full py-3.5 px-6 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 group cursor-pointer"
+                >
+                  <Ticket className="w-4 h-4 text-navy-950" />
+                  <span>Book Tickets Now</span>
+                </Link>
+                <p className="text-[11px] text-center text-charcoal-500 dark:text-charcoal-400 font-light">
+                  Instant confirmation • Verified QR pass generation
+                </p>
               </div>
-
-              {/* Slot / Hours info */}
-              <div className="space-y-3 text-xs text-charcoal-600 dark:text-charcoal-300 font-light">
-                <div className="flex items-center justify-between py-1.5 border-b border-sandstone-200 dark:border-white/[0.06]">
-                  <span className="flex items-center gap-1.5 font-medium text-charcoal-900 dark:text-ivory-100">
-                    <Clock className="w-4 h-4 text-gold-600 dark:text-gold-400" /> Opening Hours
-                  </span>
-                  <span className="font-mono text-charcoal-800 dark:text-ivory-200">{site.openingHours || '09:00 AM - 05:30 PM'}</span>
-                </div>
-
-                <div className="flex items-center justify-between py-1.5 border-b border-sandstone-200 dark:border-white/[0.06]">
-                  <span className="flex items-center gap-1.5 font-medium text-charcoal-900 dark:text-ivory-100">
-                    <ShieldCheck className="w-4 h-4 text-gold-600 dark:text-gold-400" /> Slot Control
-                  </span>
-                  <span className="text-emerald-600 dark:text-emerald-300 font-medium">Safe Capacity Cap</span>
-                </div>
-
-                <div className="flex items-center justify-between py-1.5">
-                  <span className="flex items-center gap-1.5 font-medium text-charcoal-900 dark:text-ivory-100">
-                    <Ticket className="w-4 h-4 text-gold-600 dark:text-gold-400" /> Ticket Type
-                  </span>
-                  <span>Cryptographic QR Pass</span>
-                </div>
-              </div>
-
-              <Link
-                href={bookingUrl}
-                className="btn-gold w-full py-3.5 px-6 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 group cursor-pointer"
-              >
-                <Ticket className="w-4 h-4 text-navy-950" />
-                <span>Book Tickets Now</span>
-              </Link>
-              <p className="text-[11px] text-center text-charcoal-500 dark:text-charcoal-400 font-light">
-                Instant confirmation • Verified QR pass generation
-              </p>
-            </div>
+            </ThreeCard>
           ) : (
             /* Discovery Only / Non-Bookable Notice Card */
             <div className="glass-card p-6 sm:p-7 rounded-3xl space-y-4">

@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import SiteCard from '@/components/SiteCard';
+import ThreeCard from '@/components/ThreeCard';
 import { api } from '@/lib/api';
 
 export default function HomePage() {
@@ -215,47 +216,53 @@ export default function HomePage() {
       {/* Trust & Architecture Metrics Bar */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="glass-card p-6 sm:p-7 rounded-2xl flex items-start space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-sandstone-100 dark:bg-gold-500/10 border border-sandstone-300 dark:border-gold-500/25 flex items-center justify-center text-sandstone-700 dark:text-gold-400 flex-shrink-0 shadow-sm dark:shadow-gold-glow">
-              <Compass className="w-6 h-6" />
+          <ThreeCard maxTilt={10} glare={true} scale={1.03} className="h-full rounded-2xl">
+            <div className="glass-card p-6 sm:p-7 rounded-2xl flex items-start space-x-4 h-full">
+              <div className="w-12 h-12 rounded-xl bg-sandstone-100 dark:bg-gold-500/10 border border-sandstone-300 dark:border-gold-500/25 flex items-center justify-center text-sandstone-700 dark:text-gold-400 flex-shrink-0 shadow-sm dark:shadow-gold-glow">
+                <Compass className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-serif text-base font-bold text-charcoal-900 dark:text-ivory-50">
+                  Dynamic OpenStreetMap Discovery
+                </h3>
+                <p className="mt-1 text-xs text-charcoal-600 dark:text-charcoal-300 leading-relaxed font-light">
+                  Direct geospatial queries across India. No hardcoded or synthetic lists.
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-serif text-base font-bold text-charcoal-900 dark:text-ivory-50">
-                Dynamic OpenStreetMap Discovery
-              </h3>
-              <p className="mt-1 text-xs text-charcoal-600 dark:text-charcoal-300 leading-relaxed font-light">
-                Direct geospatial queries across India. No hardcoded or synthetic lists.
-              </p>
-            </div>
-          </div>
+          </ThreeCard>
 
-          <div className="glass-card p-6 sm:p-7 rounded-2xl flex items-start space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/25 flex items-center justify-center text-emerald-700 dark:text-emerald-400 flex-shrink-0 shadow-sm dark:shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-              <ShieldCheck className="w-6 h-6" />
+          <ThreeCard maxTilt={10} glare={true} scale={1.03} className="h-full rounded-2xl">
+            <div className="glass-card p-6 sm:p-7 rounded-2xl flex items-start space-x-4 h-full">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/25 flex items-center justify-center text-emerald-700 dark:text-emerald-400 flex-shrink-0 shadow-sm dark:shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-serif text-base font-bold text-charcoal-900 dark:text-ivory-50">
+                  Atomic Capacity Reservation
+                </h3>
+                <p className="mt-1 text-xs text-charcoal-600 dark:text-charcoal-300 leading-relaxed font-light">
+                  Concurrency-safe reservation engine guarantees monuments never exceed maximum threshold.
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-serif text-base font-bold text-charcoal-900 dark:text-ivory-50">
-                Atomic Capacity Reservation
-              </h3>
-              <p className="mt-1 text-xs text-charcoal-600 dark:text-charcoal-300 leading-relaxed font-light">
-                Concurrency-safe reservation engine guarantees monuments never exceed maximum threshold.
-              </p>
-            </div>
-          </div>
+          </ThreeCard>
 
-          <div className="glass-card p-6 sm:p-7 rounded-2xl flex items-start space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-sandstone-100 dark:bg-gold-500/10 border border-sandstone-300 dark:border-gold-500/25 flex items-center justify-center text-sandstone-700 dark:text-gold-400 flex-shrink-0 shadow-sm dark:shadow-gold-glow">
-              <QrCode className="w-6 h-6" />
+          <ThreeCard maxTilt={10} glare={true} scale={1.03} className="h-full rounded-2xl">
+            <div className="glass-card p-6 sm:p-7 rounded-2xl flex items-start space-x-4 h-full">
+              <div className="w-12 h-12 rounded-xl bg-sandstone-100 dark:bg-gold-500/10 border border-sandstone-300 dark:border-gold-500/25 flex items-center justify-center text-sandstone-700 dark:text-gold-400 flex-shrink-0 shadow-sm dark:shadow-gold-glow">
+                <QrCode className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-serif text-base font-bold text-charcoal-900 dark:text-ivory-50">
+                  Cryptographic QR Admission
+                </h3>
+                <p className="mt-1 text-xs text-charcoal-600 dark:text-charcoal-300 leading-relaxed font-light">
+                  One-time ticket verification at monument gates eliminates paper passes and fraud.
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-serif text-base font-bold text-charcoal-900 dark:text-ivory-50">
-                Cryptographic QR Admission
-              </h3>
-              <p className="mt-1 text-xs text-charcoal-600 dark:text-charcoal-300 leading-relaxed font-light">
-                One-time ticket verification at monument gates eliminates paper passes and fraud.
-              </p>
-            </div>
-          </div>
+          </ThreeCard>
         </div>
       </section>
 

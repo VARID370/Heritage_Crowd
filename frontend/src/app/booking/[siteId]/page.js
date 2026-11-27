@@ -22,6 +22,7 @@ import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { formatINR, formatDate } from '@/lib/utils';
 import CrowdBadge from '@/components/CrowdBadge';
+import ThreeCard from '@/components/ThreeCard';
 
 const MAX_TICKETS_PER_BOOKING = 6;
 
@@ -605,109 +606,111 @@ export default function BookingFlowPage() {
 
         {/* Right Column: Order Summary & Checkout Card */}
         <div className="space-y-6">
-          <div className="glass-panel-gold p-6 rounded-3xl space-y-6 sticky top-28 shadow-glass-card">
-            <h3 className="font-serif text-lg font-bold text-charcoal-900 dark:text-ivory-50 border-b border-sandstone-200 dark:border-white/[0.08] pb-3">
-              Booking Summary
-            </h3>
+          <ThreeCard maxTilt={7} glare={true} holographic={true} className="sticky top-28 rounded-3xl">
+            <div className="glass-panel-gold p-6 rounded-3xl space-y-6 shadow-glass-card">
+              <h3 className="font-serif text-lg font-bold text-charcoal-900 dark:text-ivory-50 border-b border-sandstone-200 dark:border-white/[0.08] pb-3">
+                Booking Summary
+              </h3>
 
-            <div className="space-y-3 text-xs text-charcoal-600 dark:text-charcoal-300 font-light">
-              <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
-                <span>Monument</span>
-                <span className="font-semibold text-charcoal-900 dark:text-ivory-100 text-right">
-                  {site?.name || 'Loading...'}
+              <div className="space-y-3 text-xs text-charcoal-600 dark:text-charcoal-300 font-light">
+                <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
+                  <span>Monument</span>
+                  <span className="font-semibold text-charcoal-900 dark:text-ivory-100 text-right">
+                    {site?.name || 'Loading...'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
+                  <span>Date</span>
+                  <span className="font-semibold text-charcoal-900 dark:text-ivory-100">
+                    {formatDate(selectedDate)}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
+                  <span>Time Slot</span>
+                  <span className="font-semibold text-gold-600 dark:text-gold-300 font-mono">
+                    {selectedSlot?.slotTime || 'Not Selected'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
+                  <span>Available Tickets</span>
+                  <span className="font-semibold text-right">
+                    {selectedSlot ? (
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+                          getAvailabilityInfo(selectedSlot).summaryClass
+                        }`}
+                      >
+                        {getAvailabilityInfo(selectedSlot).text}
+                      </span>
+                    ) : (
+                      <span className="text-charcoal-400">Select a slot</span>
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
+                  <span>Selected Tickets</span>
+                  <span className="font-semibold text-charcoal-900 dark:text-ivory-100 font-mono">
+                    {visitorCount} Ticket(s)
+                  </span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span>Ticket Price</span>
+                  <span className="text-charcoal-800 dark:text-ivory-200">
+                    {formatINR(unitPrice)} each
+                  </span>
+                </div>
+              </div>
+
+              {/* Total Price Display */}
+              <div className="pt-4 border-t border-sandstone-200 dark:border-white/[0.08] flex items-baseline justify-between">
+                <div>
+                  <span className="text-xs uppercase font-bold text-charcoal-500 dark:text-charcoal-400 block tracking-wider">
+                    Total Amount
+                  </span>
+                  <span className="text-2xl font-serif font-bold text-gold-gradient">
+                    {formatINR(totalPrice)}
+                  </span>
+                </div>
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-md font-semibold border border-emerald-500/30">
+                  Official ASI Tariff
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
-                <span>Date</span>
-                <span className="font-semibold text-charcoal-900 dark:text-ivory-100">
-                  {formatDate(selectedDate)}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
-                <span>Time Slot</span>
-                <span className="font-semibold text-gold-600 dark:text-gold-300 font-mono">
-                  {selectedSlot?.slotTime || 'Not Selected'}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
-                <span>Available Tickets</span>
-                <span className="font-semibold text-right">
-                  {selectedSlot ? (
-                    <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
-                        getAvailabilityInfo(selectedSlot).summaryClass
-                      }`}
-                    >
-                      {getAvailabilityInfo(selectedSlot).text}
-                    </span>
-                  ) : (
-                    <span className="text-charcoal-400">Select a slot</span>
-                  )}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
-                <span>Selected Tickets</span>
-                <span className="font-semibold text-charcoal-900 dark:text-ivory-100 font-mono">
-                  {visitorCount} Ticket(s)
-                </span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span>Ticket Price</span>
-                <span className="text-charcoal-800 dark:text-ivory-200">
-                  {formatINR(unitPrice)} each
-                </span>
+
+              {/* Submit Action */}
+              {isAuthenticated ? (
+                <button
+                  type="submit"
+                  disabled={isBookingDisabled}
+                  className="btn-gold w-full py-3.5 px-6 rounded-2xl disabled:opacity-50 text-sm font-semibold flex items-center justify-center gap-2 group cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Ticket className="w-4 h-4 text-navy-950" />
+                  <span>
+                    {isSubmitting
+                      ? 'Reserving Slot...'
+                      : isSoldOut
+                      ? 'Sold Out – Select Another Slot'
+                      : 'Confirm & Generate Ticket'}
+                  </span>
+                </button>
+              ) : (
+                <Link
+                  href={`/login?redirect=/booking/${encodeURIComponent(siteId)}`}
+                  className="btn-gold w-full py-3.5 px-6 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2"
+                >
+                  <Lock className="w-4 h-4 text-navy-950" />
+                  <span>Sign In to Complete Booking</span>
+                </Link>
+              )}
+
+              <div className="text-[11px] text-charcoal-500 dark:text-charcoal-400 space-y-1.5 leading-relaxed font-light">
+                <p className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-300">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
+                  <span>Immediate digital pass with cryptographic QR code.</span>
+                </p>
+                <p>Cancellation allowed up to slot start time.</p>
               </div>
             </div>
-
-            {/* Total Price Display */}
-            <div className="pt-4 border-t border-sandstone-200 dark:border-white/[0.08] flex items-baseline justify-between">
-              <div>
-                <span className="text-xs uppercase font-bold text-charcoal-500 dark:text-charcoal-400 block tracking-wider">
-                  Total Amount
-                </span>
-                <span className="text-2xl font-serif font-bold text-gold-gradient">
-                  {formatINR(totalPrice)}
-                </span>
-              </div>
-              <span className="text-[11px] text-emerald-600 dark:text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-md font-semibold border border-emerald-500/30">
-                Official ASI Tariff
-              </span>
-            </div>
-
-            {/* Submit Action */}
-            {isAuthenticated ? (
-              <button
-                type="submit"
-                disabled={isBookingDisabled}
-                className="btn-gold w-full py-3.5 px-6 rounded-2xl disabled:opacity-50 text-sm font-semibold flex items-center justify-center gap-2 group cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Ticket className="w-4 h-4 text-navy-950" />
-                <span>
-                  {isSubmitting
-                    ? 'Reserving Slot...'
-                    : isSoldOut
-                    ? 'Sold Out – Select Another Slot'
-                    : 'Confirm & Generate Ticket'}
-                </span>
-              </button>
-            ) : (
-              <Link
-                href={`/login?redirect=/booking/${encodeURIComponent(siteId)}`}
-                className="btn-gold w-full py-3.5 px-6 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2"
-              >
-                <Lock className="w-4 h-4 text-navy-950" />
-                <span>Sign In to Complete Booking</span>
-              </Link>
-            )}
-
-            <div className="text-[11px] text-charcoal-500 dark:text-charcoal-400 space-y-1.5 leading-relaxed font-light">
-              <p className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
-                <span>Immediate digital pass with cryptographic QR code.</span>
-              </p>
-              <p>Cancellation allowed up to slot start time.</p>
-            </div>
-          </div>
+          </ThreeCard>
         </div>
       </form>
     </div>
