@@ -1,0 +1,14 @@
+{
+  "name": "heritage-connect",
+  "version": "1.0.0",
+  "description": "HeritageConnect - Smart Ticketing, Concurrency & Crowd Analytics Platform",
+  "main": "start.js",
+  "scripts": {
+    "build": "npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend",
+    "start": "node start.js",
+    "dev": "node start.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

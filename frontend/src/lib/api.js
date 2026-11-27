@@ -1,4 +1,8 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== 'undefined'
+    ? '/api'
+    : `http://127.0.0.1:${process.env.BACKEND_PORT || (process.env.NODE_ENV === 'production' ? '5001' : '5000')}/api`);
 
 /**
  * Perform an authenticated API request
@@ -43,4 +47,3 @@ export const api = {
   patch: (endpoint, body, options) => apiRequest(endpoint, { method: 'PATCH', body: JSON.stringify(body), ...options }),
   delete: (endpoint, options) => apiRequest(endpoint, { method: 'DELETE', ...options }),
 };
-
