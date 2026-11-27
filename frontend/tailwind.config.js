@@ -1,0 +1,91 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        navy: {
+          950: '#040711',
+          900: '#080D1A',
+          850: '#0C1322',
+          800: '#111A2E',
+          700: '#1A2640',
+          600: '#263757',
+        },
+        ivory: {
+          50: '#FAF8F5',
+          100: '#F5F1E9',
+          200: '#EBE4D5',
+          300: '#DDD2BD',
+          400: '#CBBBA0',
+          500: '#B5A082',
+        },
+        sandstone: {
+          50: '#FBF7F0',
+          100: '#F5ECE0',
+          200: '#EBD8C1',
+          300: '#DFC09F',
+          400: '#C99E74',
+          500: '#B47B49',
+          600: '#996035',
+          700: '#7C4927',
+          800: '#5E341B',
+          900: '#432312',
+          950: '#2A1308',
+        },
+        charcoal: {
+          50: '#F8FAFC',
+          100: '#F1F5F9',
+          200: '#E2E8F0',
+          300: '#CBD5E1',
+          400: '#94A3B8',
+          500: '#64748B',
+          600: '#475569',
+          700: '#334155',
+          800: '#1E293B',
+          850: '#141E30',
+          900: '#0F172A',
+          950: '#070B14',
+        },
+        gold: {
+          50: '#FFFDF5',
+          100: '#FEF9E7',
+          200: '#FDF0C4',
+          300: '#FCE496',
+          400: '#F6CD55',
+          500: '#E6A817',
+          600: '#C8880D',
+          700: '#9F640B',
+          800: '#7D4B10',
+          900: '#643C12',
+          950: '#3D2005',
+        },
+      },
+      fontFamily: {
+        serif: ['Georgia', 'Cambria', '"Times New Roman"', 'serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+      },
+      boxShadow: {
+        'gold-glow': '0 0 25px -5px rgba(230, 168, 23, 0.25)',
+        'gold-glow-lg': '0 0 45px -10px rgba(230, 168, 23, 0.35)',
+        'glass-card': '0 8px 32px 0 rgba(0, 0, 0, 0.37)',
+      },
+      animation: {
+        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'float-slow': 'float 6s ease-in-out infinite',
+      },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-8px)' },
+        },
+      },
+    },
+  },
+  plugins: [],
+};
