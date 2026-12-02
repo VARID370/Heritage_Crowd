@@ -44,6 +44,7 @@ export default function AdminLayout({ children }) {
     { href: '/admin/sites', label: 'Bookable Sites', icon: Landmark },
     { href: '/admin/slots', label: 'Slot & Capacity', icon: Clock },
     { href: '/admin/bookings', label: 'All Bookings', icon: Ticket },
+    { href: '/admin/guides', label: 'Heritage Guides', icon: Users },
   ];
 
   return (

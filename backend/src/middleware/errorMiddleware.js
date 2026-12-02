@@ -6,7 +6,7 @@ const errorHandler = (err, req, res, next) => {
     return next(err);
   }
 
-  // Zod Validation Error
+
   if (err instanceof ZodError) {
     const issues = err.errors.map((e) => ({
       field: e.path.join('.'),

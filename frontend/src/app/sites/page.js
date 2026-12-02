@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   Search,
@@ -24,7 +24,7 @@ const CATEGORIES = [
   { id: 'temple_heritage', label: 'Heritage Temples' },
 ];
 
-export default function SitesDirectoryPage() {
+function SitesDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -307,5 +307,13 @@ export default function SitesDirectoryPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+export default function SitesDirectoryPage() {
+  return (
+    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-16 text-sm text-charcoal-400">Loading heritage sites...</div>}>
+      <SitesDirectoryContent />
+    </Suspense>
   );
 }

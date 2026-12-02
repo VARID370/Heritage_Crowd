@@ -4,6 +4,7 @@ const User = require('../models/User');
 const BookableSite = require('../models/BookableSite');
 const TimeSlot = require('../models/TimeSlot');
 const Booking = require('../models/Booking');
+const { ensureDefaultGuides } = require('../services/guideService');
 const { generateVerificationToken, generateBookingReference, formatSlotRange } = require('../utils/qrHelper');
 
 const seedData = async () => {
@@ -105,8 +106,8 @@ const seedData = async () => {
         state: 'Rajasthan',
         category: 'palace',
         coordinates: { lat: 26.9855, lng: 75.8513 },
-        imageUrl: 'https://images.unsplash.com/photo-1598890777032-bde835ba27c2?auto=format&fit=crop&w=1200&q=80',
-        imageAttribution: 'Unsplash / Aditya Chache (CC0)',
+        imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/39/Amber_Fort%2C_Jaipur%2C_Rajasthan.JPG',
+        imageAttribution: 'Wikimedia Commons (CC BY-SA)',
         description: 'Spectacular fortress-palace located high on a hill overlooking Maota Lake, built in red sandstone and marble by Raja Man Singh I. Renowned for its artistic Rajput and Mughal style elements, including the iconic Sheesh Mahal (Mirror Palace).',
         entryFee: 100,
         isActive: true,
@@ -193,6 +194,10 @@ const seedData = async () => {
 
       console.log(`  ✓ Demo Confirmed Booking: Reference [${demoRef}] for ${visitorUser.name}`);
     }
+
+    // 5. Seed certified Heritage Guides
+    await ensureDefaultGuides();
+    console.log('  ✓ Certified Heritage Guides configured.');
 
     console.log('\n========================================================');
     console.log('✅ Seeding completed successfully!');

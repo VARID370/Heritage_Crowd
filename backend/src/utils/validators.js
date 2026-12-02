@@ -52,6 +52,24 @@ const bookingCreateSchema = z.object({
   visitorName: z.string().trim().min(2, 'Primary visitor name is required'),
   visitorEmail: z.string().trim().email('Valid visitor email is required'),
   visitorPhone: z.string().trim().optional(),
+  needGuide: z.boolean().optional().default(false),
+  guideId: z.string().trim().optional().nullable(),
+});
+
+const guideCreateSchema = z.object({
+  name: z.string().trim().min(2, 'Guide name must be at least 2 characters'),
+  badgeId: z.string().trim().min(3, 'Official badge ID is required'),
+  phone: z.string().trim().min(6, 'Valid phone number is required'),
+  languages: z.array(z.string().trim().min(1)).optional().default(['English', 'Hindi']),
+  specialty: z.string().trim().optional().default('Heritage Architecture & Guided Escort'),
+  experienceYears: z.number().int().min(0).max(60).optional().default(5),
+  siteId: z.string().trim().min(1, 'Please select a specific monument for this guide'),
+  meetingPoint: z.string().trim().optional().default('Main Ticket Verification Gate'),
+  tourFee: z.number().min(0, 'Tour fee cannot be negative').optional().default(0),
+});
+
+const assignGuideSchema = z.object({
+  guideId: z.string().trim().nullable(),
 });
 
 const verificationSchema = z.object({
@@ -99,5 +117,7 @@ module.exports = {
   verificationSchema,
   configureSiteSchema,
   createSlotSchema,
+  guideCreateSchema,
+  assignGuideSchema,
 };
 

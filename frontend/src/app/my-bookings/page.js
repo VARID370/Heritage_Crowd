@@ -16,10 +16,15 @@ import {
   Landmark,
   Compass,
   Sparkles,
+  MapPin,
+  Phone,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { formatINR, formatDate } from '@/lib/utils';
+import { downloadTicketAsPng } from '@/lib/downloadTicket';
+import CopyReferenceButton from '@/components/CopyReferenceButton';
 
 export default function MyBookingsPage() {
   const router = useRouter();
@@ -29,6 +34,7 @@ export default function MyBookingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [cancellingId, setCancellingId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
   const [actionMessage, setActionMessage] = useState(null);
 
   const fetchBookings = async () => {
@@ -54,6 +60,28 @@ export default function MyBookingsPage() {
       }
     }
   }, [authLoading, isAuthenticated, router]);
+
+  const handleDownloadTicket = async (bookingId) => {
+    setDownloadingId(bookingId);
+    setActionMessage(null);
+    try {
+      const res = await api.get(`/bookings/${encodeURIComponent(bookingId)}`);
+      if (res.success && res.data) {
+        await downloadTicketAsPng(res.data);
+        setActionMessage({
+          type: 'success',
+          text: `Ticket pass (${res.data.bookingReference}) downloaded successfully.`,
+        });
+      }
+    } catch (err) {
+      setActionMessage({
+        type: 'error',
+        text: err.message || 'Could not download ticket pass.',
+      });
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const handleCancelBooking = async (bookingId) => {
     if (!window.confirm('Are you sure you want to cancel this ticket? Your slot capacity will be restored for other visitors.')) {
@@ -203,10 +231,11 @@ export default function MyBookingsPage() {
               className="glass-card rounded-3xl p-6 hover:border-gold-500/40 transition-all flex flex-col md:flex-row justify-between gap-6"
             >
               <div className="space-y-3 flex-1">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <span className="font-mono text-xs font-bold text-gold-700 dark:text-gold-300 bg-gold-500/10 border border-gold-500/25 px-3 py-1 rounded-lg">
                     REF: {b.bookingReference}
                   </span>
+                  <CopyReferenceButton reference={b.bookingReference} />
                   {getStatusBadge(b.status)}
                 </div>
 
@@ -237,6 +266,41 @@ export default function MyBookingsPage() {
                     <span className="font-bold text-charcoal-900 dark:text-ivory-50">{formatINR(b.totalPrice)}</span>
                   </div>
                 </div>
+
+                {/* Guide & Check-in Details */}
+                {b.guide && (
+                  <div className="mt-2 p-3 rounded-xl bg-gold-500/[0.08] border border-gold-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="font-bold text-gold-700 dark:text-gold-300 flex items-center gap-1">
+                        <Compass className="w-3.5 h-3.5" /> Guide: {b.guide.name}
+                      </span>
+                      {b.guide.badgeId && (
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                          {b.guide.badgeId}
+                        </span>
+                      )}
+                      {b.guide.meetingPoint && (
+                        <span className="text-charcoal-700 dark:text-charcoal-200 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-gold-500" /> {b.guide.meetingPoint}
+                        </span>
+                      )}
+                    </div>
+                    {b.guide.phone && (
+                      <a
+                        href={`tel:${b.guide.phone}`}
+                        className="font-mono font-semibold text-charcoal-800 dark:text-ivory-100 hover:underline flex items-center gap-1"
+                      >
+                        <Phone className="w-3 h-3 text-gold-500" /> {b.guide.phone}
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {b.status === 'checked_in' && b.checkedInAt && (
+                  <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                    Gate verified &amp; admitted on {new Date(b.checkedInAt).toLocaleString('en-IN')}
+                  </p>
+                )}
               </div>
 
               {/* Actions */}
@@ -248,6 +312,29 @@ export default function MyBookingsPage() {
                   <Ticket className="w-3.5 h-3.5 text-navy-950" />
                   <span>View QR Pass</span>
                 </Link>
+
+                <button
+                  type="button"
+                  disabled={downloadingId === b.id}
+                  onClick={() => handleDownloadTicket(b.id)}
+                  className="px-4 py-2 rounded-xl border border-gold-500/40 bg-gold-500/10 hover:bg-gold-500/20 text-gold-700 dark:text-gold-300 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{downloadingId === b.id ? 'Downloading...' : 'Download Ticket'}</span>
+                </button>
+
+                {b.site?.coordinates?.lat && b.site?.coordinates?.lng && (
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${b.site.coordinates.lat},${b.site.coordinates.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2 rounded-xl border border-sandstone-300 dark:border-white/[0.12] hover:border-gold-500/40 text-charcoal-700 dark:text-ivory-100 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-gold-500" />
+                    <span>Directions</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
 
                 {b.status === 'confirmed' && (
                   <button

@@ -22,6 +22,9 @@ export default function GateVerificationPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState(null);
   const [recentLogs, setRecentLogs] = useState([]);
+  const [siteGuides, setSiteGuides] = useState([]);
+  const [selectedGuideId, setSelectedGuideId] = useState('');
+  const [assigningGuide, setAssigningGuide] = useState(false);
   const [scannerActive, setScannerActive] = useState(false);
   const [scannerError, setScannerError] = useState(null);
 
@@ -103,6 +106,8 @@ export default function GateVerificationPage() {
   const submitVerification = async (payload) => {
     setIsVerifying(true);
     setVerificationResult(null);
+    setSiteGuides([]);
+    setSelectedGuideId('');
 
     try {
       const res = await api.post('/verify/scan', payload);
@@ -112,6 +117,20 @@ export default function GateVerificationPage() {
         message: res.message,
         data: res.data,
       });
+      if (res.data?.siteId) {
+        api
+          .get(`/sites/${encodeURIComponent(res.data.siteId)}/guides`)
+          .then((gRes) => {
+            if (gRes.success && Array.isArray(gRes.data)) {
+              setSiteGuides(gRes.data);
+              if (res.data.guide?.badgeId) {
+                const matched = gRes.data.find((g) => g.badgeId === res.data.guide.badgeId);
+                if (matched) setSelectedGuideId(matched._id);
+              }
+            }
+          })
+          .catch(() => {});
+      }
       fetchLogs();
     } catch (err) {
       setVerificationResult({
@@ -123,6 +142,39 @@ export default function GateVerificationPage() {
       fetchLogs();
     } finally {
       setIsVerifying(false);
+    }
+  };
+
+  const handleAssignVerifiedGuide = async (guideId) => {
+    if (!verificationResult?.data?.bookingId) return;
+    setAssigningGuide(true);
+    setSelectedGuideId(guideId);
+    try {
+      const res = await api.patch(
+        `/admin/bookings/${verificationResult.data.bookingId}/assign-guide`,
+        { guideId: guideId || null }
+      );
+      if (res.success && res.data) {
+        const updated = res.data;
+        setVerificationResult((prev) => ({
+          ...prev,
+          data: {
+            ...prev.data,
+            guide: updated.guideName
+              ? {
+                  name: updated.guideName,
+                  badgeId: updated.guideBadgeId,
+                  phone: updated.guidePhone,
+                  meetingPoint: updated.guideMeetingPoint,
+                }
+              : null,
+          },
+        }));
+      }
+    } catch (err) {
+      alert(err.message || 'Could not assign guide.');
+    } finally {
+      setAssigningGuide(false);
     }
   };
 
@@ -328,6 +380,50 @@ export default function GateVerificationPage() {
                     <div>
                       <span className="opacity-70 block font-semibold">Slot Window</span>
                       <span className="font-bold text-sm font-mono text-gold-300">{verificationResult.data.slotTime}</span>
+                    </div>
+                  )}
+
+                  {verificationResult.data.guide && (
+                    <div className="sm:col-span-3 mt-1 p-3 rounded-xl bg-navy-950/60 border border-gold-500/30 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-gold-300 block">
+                          Assigned Heritage Guide Escort
+                        </span>
+                        <span className="font-bold text-ivory-50">
+                          {verificationResult.data.guide.name} ({verificationResult.data.guide.badgeId})
+                        </span>
+                        {verificationResult.data.guide.meetingPoint && (
+                          <span className="block text-[11px] text-charcoal-300">
+                            Meeting Point: {verificationResult.data.guide.meetingPoint}
+                          </span>
+                        )}
+                      </div>
+                      {verificationResult.data.guide.phone && (
+                        <span className="font-mono font-semibold text-gold-300">
+                          {verificationResult.data.guide.phone}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {verificationResult.outcome === 'valid' && verificationResult.data.bookingId && (
+                    <div className="sm:col-span-3 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-white/10">
+                      <span className="text-[11px] font-semibold text-ivory-200">
+                        Assign / Update Guide for <strong className="text-gold-300">{verificationResult.data.siteName}</strong>:
+                      </span>
+                      <select
+                        disabled={assigningGuide}
+                        value={selectedGuideId}
+                        onChange={(e) => handleAssignVerifiedGuide(e.target.value)}
+                        className="px-3 py-1.5 rounded-lg border border-white/20 bg-navy-950 text-xs text-ivory-100 focus:outline-none focus:border-gold-400"
+                      >
+                        <option value="">Self-Guided (No Guide)</option>
+                        {siteGuides.map((g) => (
+                          <option key={g._id} value={g._id}>
+                            {g.name} ({g.badgeId}) — {g.meetingPoint}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   )}
                 </div>

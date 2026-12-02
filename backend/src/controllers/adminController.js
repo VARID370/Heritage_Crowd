@@ -1,7 +1,9 @@
 const BookableSite = require('../models/BookableSite');
 const TimeSlot = require('../models/TimeSlot');
 const Booking = require('../models/Booking');
-const { configureSiteSchema, createSlotSchema } = require('../utils/validators');
+const Guide = require('../models/Guide');
+const { ensureDefaultGuides } = require('../services/guideService');
+const { configureSiteSchema, createSlotSchema, guideCreateSchema, assignGuideSchema } = require('../utils/validators');
 const { getCrowdLevel } = require('../services/crowdService');
 const { formatSlotRange } = require('../utils/qrHelper');
 
@@ -337,6 +339,176 @@ const getAllBookings = async (req, res, next) => {
   }
 };
 
+/**
+ * Get all certified Heritage Guides (Admin only)
+ */
+const getGuides = async (req, res, next) => {
+  try {
+    await ensureDefaultGuides();
+    const guides = await Guide.find()
+      .populate('siteId', 'name city state')
+      .sort({ isAvailable: -1, name: 1 })
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      count: guides.length,
+      data: guides,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Create a new certified Heritage Guide (Admin only)
+ */
+const createGuide = async (req, res, next) => {
+  try {
+    const validatedData = guideCreateSchema.parse(req.body);
+
+    const site = await BookableSite.findById(validatedData.siteId).lean();
+    if (!site) {
+      return res.status(404).json({
+        success: false,
+        message: 'Selected monument site not found.',
+      });
+    }
+
+    const guide = await Guide.create({
+      ...validatedData,
+      badgeId: validatedData.badgeId.toUpperCase(),
+      siteId: site._id,
+    });
+
+    const populated = await Guide.findById(guide._id).populate('siteId', 'name city state').lean();
+
+    res.status(201).json({
+      success: true,
+      message: 'Certified Heritage Guide registered successfully',
+      data: populated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Toggle availability or update guide details (Admin only)
+ */
+const updateGuide = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { isAvailable, meetingPoint, tourFee, phone } = req.body;
+
+    const updates = {};
+    if (isAvailable !== undefined) updates.isAvailable = Boolean(isAvailable);
+    if (meetingPoint !== undefined) updates.meetingPoint = String(meetingPoint).trim();
+    if (tourFee !== undefined) updates.tourFee = Number(tourFee);
+    if (phone !== undefined) updates.phone = String(phone).trim();
+
+    const guide = await Guide.findByIdAndUpdate(id, updates, { new: true, runValidators: true })
+      .populate('siteId', 'name city state')
+      .lean();
+
+    if (!guide) {
+      return res.status(404).json({
+        success: false,
+        message: 'Heritage Guide not found.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Guide updated successfully',
+      data: guide,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Assign or remove a Heritage Guide on a visitor booking (Admin only)
+ */
+const assignGuideToBooking = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { guideId } = assignGuideSchema.parse(req.body);
+
+    const booking = await Booking.findById(id);
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found.',
+      });
+    }
+
+    if (booking.status === 'cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot assign a guide to a cancelled booking.',
+      });
+    }
+
+    if (!guideId) {
+      booking.needGuide = false;
+      booking.guideId = null;
+      booking.guideName = '';
+      booking.guideBadgeId = '';
+      booking.guidePhone = '';
+      booking.guideLanguages = [];
+      booking.guideMeetingPoint = '';
+      await booking.save();
+
+      return res.status(200).json({
+        success: true,
+        message: 'Guide unassigned from booking.',
+        data: booking,
+      });
+    }
+
+    const guide = await Guide.findById(guideId).lean();
+    if (!guide) {
+      return res.status(404).json({
+        success: false,
+        message: 'Heritage Guide not found.',
+      });
+    }
+
+    if (!guide.isAvailable) {
+      return res.status(400).json({
+        success: false,
+        message: `Guide ${guide.name} is currently marked off duty.`,
+      });
+    }
+
+    if (!guide.siteId || guide.siteId.toString() !== booking.siteId.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cross-monument assignment denied: a guide can only be assigned to bookings at their own monument.',
+      });
+    }
+
+    booking.needGuide = true;
+    booking.guideId = guide._id;
+    booking.guideName = guide.name;
+    booking.guideBadgeId = guide.badgeId;
+    booking.guidePhone = guide.phone;
+    booking.guideLanguages = guide.languages || [];
+    booking.guideMeetingPoint = guide.meetingPoint || '';
+    await booking.save();
+
+    res.status(200).json({
+      success: true,
+      message: `Guide ${guide.name} assigned to booking ${booking.bookingReference}.`,
+      data: booking,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getDashboardStats,
   configureSite,
@@ -344,5 +516,9 @@ module.exports = {
   updateSite,
   createSlot,
   getAllBookings,
+  getGuides,
+  createGuide,
+  updateGuide,
+  assignGuideToBooking,
 };
 

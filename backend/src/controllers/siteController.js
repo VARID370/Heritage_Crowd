@@ -3,6 +3,7 @@ const BookableSite = require('../models/BookableSite');
 const TimeSlot = require('../models/TimeSlot');
 const { formatSlotRange } = require('../utils/qrHelper');
 const { getCrowdLevel } = require('../services/crowdService');
+const { getGuidesForSite } = require('../services/guideService');
 
 /**
  * Discover heritage sites dynamically using OpenStreetMap
@@ -193,9 +194,44 @@ const getSiteSlots = async (req, res, next) => {
   }
 };
 
+/**
+ * Get available certified Heritage Guides for a bookable site
+ */
+const getSiteGuides = async (req, res, next) => {
+  try {
+    let { siteId } = req.params;
+    siteId = decodeURIComponent(siteId);
+
+    let bookableSite = null;
+    if (/^[0-9a-fA-F]{24}$/.test(siteId)) {
+      bookableSite = await BookableSite.findById(siteId).lean();
+    } else {
+      bookableSite = await BookableSite.findOne({ osmId: siteId }).lean();
+    }
+
+    if (!bookableSite) {
+      return res.status(404).json({
+        success: false,
+        message: 'Bookable heritage site not found.',
+      });
+    }
+
+    const guides = await getGuidesForSite(bookableSite._id);
+
+    res.status(200).json({
+      success: true,
+      count: guides.length,
+      data: guides,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   discover,
   getSiteDetails,
   getSiteSlots,
+  getSiteGuides,
 };
 

@@ -6,6 +6,7 @@ const User = require('../models/User');
 const BookableSite = require('../models/BookableSite');
 const TimeSlot = require('../models/TimeSlot');
 const Booking = require('../models/Booking');
+const Guide = require('../models/Guide');
 
 describe('Ticket Booking, Concurrency & Cancellation Tests', () => {
   let visitorToken;
@@ -83,6 +84,7 @@ describe('Ticket Booking, Concurrency & Cancellation Tests', () => {
     if (testSite && testSite._id) {
       await Booking.deleteMany({ siteId: testSite._id });
       await TimeSlot.deleteMany({ siteId: testSite._id });
+      await Guide.deleteMany({ siteId: testSite._id });
       await BookableSite.deleteOne({ _id: testSite._id });
     }
     await User.deleteMany({ email: { $in: ['bookingtester1@example.com', 'bookingtester2@example.com'] } });
@@ -309,6 +311,88 @@ describe('Ticket Booking, Concurrency & Cancellation Tests', () => {
     // Slot capacity remains unchanged
     const slotAfterRepeat = await TimeSlot.findById(testSlot._id);
     expect(slotAfterRepeat.bookedVisitors).toBe(updatedSlot.bookedVisitors);
+  });
+
+  it('should support booking with a certified Heritage Guide and return guide details', async () => {
+    const testGuide = await Guide.create({
+      name: 'Test Escort Guide',
+      badgeId: 'ASI-TEST-999',
+      phone: '+91 90000 12345',
+      languages: ['English', 'Hindi'],
+      siteId: testSite._id,
+      meetingPoint: 'Test Gate Arch',
+      tourFee: 150,
+      isAvailable: true,
+    });
+
+    const guideSlot = await TimeSlot.create({
+      siteId: testSite._id,
+      date: testDate,
+      startTime: '14:00',
+      endTime: '16:00',
+      capacity: 10,
+      bookedVisitors: 0,
+      isActive: true,
+    });
+
+    const res = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${visitorToken}`)
+      .send({
+        siteId: testSite._id.toString(),
+        slotId: guideSlot._id.toString(),
+        date: testDate,
+        visitorCount: 2,
+        visitorName: 'Guided Visitor',
+        visitorEmail: 'bookingtester1@example.com',
+        needGuide: true,
+        guideId: testGuide._id.toString(),
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.booking.needGuide).toBe(true);
+    expect(res.body.data.booking.guideFee).toBe(150);
+    expect(res.body.data.booking.totalPrice).toBe(350); // (100 * 2) + 150
+    expect(res.body.data.booking.guide.name).toBe('Test Escort Guide');
+    expect(res.body.data.booking.guide.meetingPoint).toBe('Test Gate Arch');
+
+    // Verify a guide registered for a DIFFERENT monument cannot be booked for testSite
+    const otherSite = await BookableSite.create({
+      osmId: 'node/other-monument-888',
+      name: 'Different Monument',
+      entryFee: 50,
+      isActive: true,
+      coordinates: { lat: 27.1, lng: 78.0 },
+    });
+    const otherGuide = await Guide.create({
+      name: 'Other Site Guide',
+      badgeId: 'ASI-OTHER-888',
+      phone: '+91 90000 54321',
+      siteId: otherSite._id,
+      meetingPoint: 'Other Gate',
+      isAvailable: true,
+    });
+
+    const crossRes = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${visitorToken}`)
+      .send({
+        siteId: testSite._id.toString(),
+        slotId: guideSlot._id.toString(),
+        date: testDate,
+        visitorCount: 1,
+        visitorName: 'Cross Site Test',
+        visitorEmail: 'bookingtester1@example.com',
+        needGuide: true,
+        guideId: otherGuide._id.toString(),
+      });
+
+    await Guide.deleteOne({ _id: otherGuide._id });
+    await BookableSite.deleteOne({ _id: otherSite._id });
+
+    expect(crossRes.status).toBe(400);
+    expect(crossRes.body.success).toBe(false);
   });
 });
 

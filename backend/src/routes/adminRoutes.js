@@ -7,6 +7,10 @@ const {
   updateSite,
   createSlot,
   getAllBookings,
+  getGuides,
+  createGuide,
+  updateGuide,
+  assignGuideToBooking,
 } = require('../controllers/adminController');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
 
@@ -20,6 +24,10 @@ router.post('/sites/configure', configureSite);
 router.patch('/sites/:id', updateSite);
 router.post('/slots', createSlot);
 router.get('/bookings', getAllBookings);
+router.patch('/bookings/:id/assign-guide', assignGuideToBooking);
+router.get('/guides', getGuides);
+router.post('/guides', createGuide);
+router.patch('/guides/:id', updateGuide);
 
 module.exports = router;
 

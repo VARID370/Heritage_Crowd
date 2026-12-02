@@ -20,6 +20,10 @@ const nextConfig = {
     ],
   },
   async rewrites() {
+    // On Vercel, vercel.json routes /api/* directly to the serverless Express bridge (/api/index.js)
+    if (process.env.VERCEL) {
+      return [];
+    }
     return [
       {
         source: '/api/:path*',

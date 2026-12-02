@@ -14,8 +14,12 @@ import {
   QrCode,
   Sparkles,
   Award,
+  Compass,
+  Phone,
+  ExternalLink,
 } from 'lucide-react';
 import { formatINR, formatDate } from '@/lib/utils';
+import CopyReferenceButton from './CopyReferenceButton';
 
 export default function HolographicTicket3D({ ticket }) {
   const cardRef = useRef(null);
@@ -148,13 +152,16 @@ export default function HolographicTicket3D({ ticket }) {
               </p>
             </div>
 
-            <div className="bg-sandstone-50 dark:bg-navy-950/90 border border-gold-500/25 rounded-2xl p-4 text-right shadow-sm">
+            <div className="bg-sandstone-50 dark:bg-navy-950/90 border border-gold-500/25 rounded-2xl p-4 text-right shadow-sm space-y-1.5">
               <span className="text-[10px] text-charcoal-500 dark:text-charcoal-400 uppercase tracking-widest font-semibold block">
                 Cryptographic Reference
               </span>
-              <span className="font-mono text-lg font-bold text-gold-600 dark:text-gold-300 tracking-wider">
-                {ticket.bookingReference}
-              </span>
+              <div className="flex items-center justify-end gap-2">
+                <span className="font-mono text-lg font-bold text-gold-600 dark:text-gold-300 tracking-wider">
+                  {ticket.bookingReference}
+                </span>
+                <CopyReferenceButton reference={ticket.bookingReference} showLabel={false} />
+              </div>
             </div>
           </div>
 
@@ -217,6 +224,73 @@ export default function HolographicTicket3D({ ticket }) {
               </span>
             </div>
           </div>
+
+          {/* Assigned Heritage Guide & Navigation Section */}
+          {(ticket.guide || ticket.site?.coordinates) && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-gold-500/[0.07] border border-gold-500/25 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              {ticket.guide ? (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-gold-700 dark:text-gold-300 flex items-center gap-1">
+                      <Compass className="w-3.5 h-3.5" /> Assigned Heritage Guide
+                    </span>
+                    {ticket.guide.badgeId && (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                        {ticket.guide.badgeId}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-serif text-base font-bold text-charcoal-900 dark:text-ivory-50">
+                    {ticket.guide.name}
+                    {ticket.guide.languages?.length > 0 && (
+                      <span className="font-sans text-xs font-normal text-charcoal-600 dark:text-charcoal-300 ml-2">
+                        ({ticket.guide.languages.join(', ')})
+                      </span>
+                    )}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-charcoal-700 dark:text-charcoal-200">
+                    {ticket.guide.meetingPoint && (
+                      <span className="flex items-center gap-1 font-medium text-gold-700 dark:text-gold-300">
+                        <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
+                        Meet at: {ticket.guide.meetingPoint}
+                      </span>
+                    )}
+                    {ticket.guide.phone && (
+                      <a
+                        href={`tel:${ticket.guide.phone}`}
+                        className="flex items-center gap-1 font-mono font-semibold text-charcoal-800 dark:text-ivory-100 hover:text-gold-600 dark:hover:text-gold-300 underline"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        {ticket.guide.phone}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-gold-700 dark:text-gold-300 flex items-center gap-1">
+                    <Compass className="w-3.5 h-3.5" /> Monument Navigation
+                  </span>
+                  <p className="text-xs text-charcoal-700 dark:text-charcoal-300 font-light">
+                    Self-guided pass. Use live GPS directions to reach {ticket.site?.name}.
+                  </p>
+                </div>
+              )}
+
+              {ticket.site?.coordinates?.lat && ticket.site?.coordinates?.lng && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${ticket.site.coordinates.lat},${ticket.site.coordinates.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-gold px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 no-print"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-navy-950" />
+                  <span>Directions</span>
+                  <ExternalLink className="w-3 h-3 text-navy-950" />
+                </a>
+              )}
+            </div>
+          )}
 
           {/* 3D Holographic QR Scan Section with Laser Brackets */}
           <div

@@ -88,9 +88,9 @@ const CURATED_MONUMENT_IMAGES = [
   {
     keywords: ['amber fort', 'amer fort', 'amber palace'],
     imageUrl:
-      'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Amer_Fort%2C_Amer%2C_Jaipur_rajasthan.jpg/1280px-Amer_Fort%2C_Amer%2C_Jaipur_rajasthan.jpg',
-    attribution: 'Wikimedia Commons / Narender9 (CC BY-SA 3.0)',
-    license: 'CC BY-SA 3.0',
+      'https://upload.wikimedia.org/wikipedia/commons/3/39/Amber_Fort%2C_Jaipur%2C_Rajasthan.JPG',
+    attribution: 'Wikimedia Commons (CC BY-SA)',
+    license: 'CC BY-SA',
   },
   {
     keywords: ['nahargarh', 'nahargarh fort', 'nahargah fort'],

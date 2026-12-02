@@ -11,6 +11,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { downloadTicketAsPng } from '@/lib/downloadTicket';
 import HolographicTicket3D from '@/components/HolographicTicket3D';
 
 export default function TicketPassPage() {
@@ -19,6 +20,7 @@ export default function TicketPassPage() {
 
   const [ticket, setTicket] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -47,6 +49,18 @@ export default function TicketPassPage() {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownload = async () => {
+    if (!ticket) return;
+    setIsDownloading(true);
+    try {
+      await downloadTicketAsPng(ticket);
+    } catch (err) {
+      console.error('Failed to download ticket:', err);
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   if (isLoading) {
@@ -94,6 +108,16 @@ export default function TicketPassPage() {
         </Link>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled={isDownloading}
+            onClick={handleDownload}
+            className="px-4 py-2.5 rounded-xl border border-gold-500/40 bg-gold-500/10 hover:bg-gold-500/20 text-gold-700 dark:text-gold-300 text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" />
+            <span>{isDownloading ? 'Preparing...' : 'Download PNG'}</span>
+          </button>
+
           <button
             onClick={handlePrint}
             className="btn-gold px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm"

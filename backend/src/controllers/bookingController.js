@@ -1,6 +1,8 @@
 const Booking = require('../models/Booking');
 const BookableSite = require('../models/BookableSite');
 const TimeSlot = require('../models/TimeSlot');
+const Guide = require('../models/Guide');
+const { getGuidesForSite } = require('../services/guideService');
 const { bookingCreateSchema } = require('../utils/validators');
 const {
   generateVerificationToken,
@@ -9,13 +11,36 @@ const {
   generateQRCodeDataURL,
 } = require('../utils/qrHelper');
 
+const formatGuidePayload = (booking) => {
+  if (!booking?.guideName) return null;
+  return {
+    id: booking.guideId || null,
+    name: booking.guideName,
+    badgeId: booking.guideBadgeId || '',
+    phone: booking.guidePhone || '',
+    languages: Array.isArray(booking.guideLanguages) ? booking.guideLanguages : [],
+    meetingPoint: booking.guideMeetingPoint || '',
+    fee: typeof booking.guideFee === 'number' ? booking.guideFee : 0,
+  };
+};
+
 /**
  * Create a new ticket booking with atomic capacity reservation
  */
 const createBooking = async (req, res, next) => {
   try {
     const validatedData = bookingCreateSchema.parse(req.body);
-    const { siteId, slotId, date, visitorCount, visitorName, visitorEmail, visitorPhone } = validatedData;
+    const {
+      siteId,
+      slotId,
+      date,
+      visitorCount,
+      visitorName,
+      visitorEmail,
+      visitorPhone,
+      needGuide,
+      guideId,
+    } = validatedData;
 
     // Check date is not in the past
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -54,6 +79,27 @@ const createBooking = async (req, res, next) => {
         success: false,
         message: 'Invalid ticket quantity. Maximum 6 tickets allowed per booking.',
       });
+    }
+
+    // Resolve optional Heritage Guide before reserving slot so invalid guide doesn't lock capacity
+    let selectedGuide = null;
+    if (needGuide || guideId) {
+      if (guideId) {
+        selectedGuide = await Guide.findOne({
+          _id: guideId,
+          isAvailable: true,
+          siteId: site._id,
+        }).lean();
+        if (!selectedGuide) {
+          return res.status(400).json({
+            success: false,
+            message: 'Selected heritage guide is not assigned to this monument or is unavailable.',
+          });
+        }
+      } else {
+        const availableGuides = await getGuidesForSite(site._id);
+        selectedGuide = availableGuides[0] || null;
+      }
     }
 
     // Atomic reservation on TimeSlot:
@@ -102,7 +148,8 @@ const createBooking = async (req, res, next) => {
 
     // Calculate verified prices server-side
     const unitPrice = site.entryFee;
-    const totalPrice = unitPrice * visitorCount;
+    const guideFee = selectedGuide ? Number(selectedGuide.tourFee) || 0 : 0;
+    const totalPrice = unitPrice * visitorCount + guideFee;
     const bookingReference = generateBookingReference();
     const verificationToken = generateVerificationToken();
     const slotTimeReadable = formatSlotRange(updatedSlot.startTime, updatedSlot.endTime);
@@ -124,6 +171,14 @@ const createBooking = async (req, res, next) => {
         visitorName,
         visitorEmail,
         visitorPhone: visitorPhone || req.user.phone || '',
+        needGuide: Boolean(selectedGuide),
+        guideId: selectedGuide ? selectedGuide._id : null,
+        guideName: selectedGuide ? selectedGuide.name : '',
+        guideBadgeId: selectedGuide ? selectedGuide.badgeId : '',
+        guidePhone: selectedGuide ? selectedGuide.phone : '',
+        guideLanguages: selectedGuide ? selectedGuide.languages || [] : [],
+        guideMeetingPoint: selectedGuide ? selectedGuide.meetingPoint || '' : '',
+        guideFee,
       });
     } catch (saveError) {
       // Rollback atomic slot reservation if booking record fails to save
@@ -147,11 +202,14 @@ const createBooking = async (req, res, next) => {
           slotTime: booking.slotTime,
           visitorCount: booking.visitorCount,
           unitPrice: booking.unitPrice,
+          guideFee: booking.guideFee,
           totalPrice: booking.totalPrice,
           status: booking.status,
           visitorName: booking.visitorName,
           visitorEmail: booking.visitorEmail,
           visitorPhone: booking.visitorPhone,
+          needGuide: booking.needGuide,
+          guide: formatGuidePayload(booking),
           createdAt: booking.createdAt,
           site: {
             id: site._id,
@@ -160,6 +218,7 @@ const createBooking = async (req, res, next) => {
             state: site.state,
             imageUrl: site.imageUrl,
             rules: site.rules,
+            coordinates: site.coordinates,
           },
           qrCodeDataUrl,
         },
@@ -183,7 +242,7 @@ const getMyBookings = async (req, res, next) => {
     }
 
     const bookings = await Booking.find({ userId: req.user._id })
-      .populate('siteId', 'name city state imageUrl entryFee rules')
+      .populate('siteId', 'name city state imageUrl entryFee rules coordinates')
       .sort({ createdAt: -1 })
       .lean();
 
@@ -195,11 +254,15 @@ const getMyBookings = async (req, res, next) => {
       slotTime: b.slotTime,
       visitorCount: b.visitorCount,
       unitPrice: b.unitPrice,
+      guideFee: b.guideFee || 0,
       totalPrice: b.totalPrice,
       status: b.status,
+      checkedInAt: b.checkedInAt || null,
       visitorName: b.visitorName,
       visitorEmail: b.visitorEmail,
       visitorPhone: b.visitorPhone,
+      needGuide: Boolean(b.needGuide),
+      guide: formatGuidePayload(b),
       createdAt: b.createdAt,
       site: b.siteId
         ? {
@@ -208,12 +271,14 @@ const getMyBookings = async (req, res, next) => {
             city: b.siteId.city,
             state: b.siteId.state,
             imageUrl: b.siteId.imageUrl,
+            coordinates: b.siteId.coordinates || null,
           }
         : {
             name: 'Historical Monument',
             city: '',
             state: '',
             imageUrl: '',
+            coordinates: null,
           },
     }));
 
@@ -275,11 +340,14 @@ const getTicketPass = async (req, res, next) => {
         slotTime: booking.slotTime,
         visitorCount: booking.visitorCount,
         unitPrice: booking.unitPrice,
+        guideFee: booking.guideFee || 0,
         totalPrice: booking.totalPrice,
         status: booking.status,
         visitorName: booking.visitorName,
         visitorEmail: booking.visitorEmail,
         visitorPhone: booking.visitorPhone,
+        needGuide: Boolean(booking.needGuide),
+        guide: formatGuidePayload(booking),
         checkedInAt: booking.checkedInAt,
         cancelledAt: booking.cancelledAt,
         createdAt: booking.createdAt,

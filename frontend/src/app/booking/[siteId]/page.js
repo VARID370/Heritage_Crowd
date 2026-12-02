@@ -17,6 +17,9 @@ import {
   Sparkles,
   RefreshCw,
   AlertTriangle,
+  Compass,
+  Phone,
+  MapPin,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
@@ -33,6 +36,9 @@ export default function BookingFlowPage() {
 
   const [site, setSite] = useState(null);
   const [slots, setSlots] = useState([]);
+  const [guides, setGuides] = useState([]);
+  const [needGuide, setNeedGuide] = useState(false);
+  const [selectedGuideId, setSelectedGuideId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,9 +73,13 @@ export default function BookingFlowPage() {
 
       try {
         const decodedSiteId = decodeURIComponent(siteId);
-        const res = await api.get(
-          `/sites/${encodeURIComponent(decodedSiteId)}/slots?date=${selectedDate}`
-        );
+        const [res, guidesRes] = await Promise.all([
+          api.get(`/sites/${encodeURIComponent(decodedSiteId)}/slots?date=${selectedDate}`),
+          api.get(`/sites/${encodeURIComponent(decodedSiteId)}/guides`).catch(() => ({ success: false, data: [] })),
+        ]);
+        if (guidesRes?.success && Array.isArray(guidesRes.data)) {
+          setGuides(guidesRes.data);
+        }
         if (res.success) {
           setSite(res.site);
           const fetchedSlots = res.slots || [];
@@ -157,8 +167,10 @@ export default function BookingFlowPage() {
     };
   };
 
+  const selectedGuide = needGuide ? guides.find((g) => g._id === selectedGuideId) || guides[0] || null : null;
   const unitPrice = site?.entryFee || 0;
-  const totalPrice = unitPrice * (typeof visitorCount === 'number' ? visitorCount : 0);
+  const guideFee = selectedGuide ? Number(selectedGuide.tourFee) || 0 : 0;
+  const totalPrice = unitPrice * (typeof visitorCount === 'number' ? visitorCount : 0) + guideFee;
 
   // Visitor count modifiers with strict whole-number enforcement
   const handleIncrement = () => {
@@ -245,6 +257,8 @@ export default function BookingFlowPage() {
         visitorName: visitorName.trim(),
         visitorEmail: visitorEmail.trim(),
         visitorPhone: visitorPhone.trim(),
+        needGuide: Boolean(needGuide && selectedGuide),
+        guideId: needGuide && selectedGuide ? selectedGuide._id : null,
       };
 
       const res = await api.post('/bookings', payload);
@@ -553,10 +567,104 @@ export default function BookingFlowPage() {
             </div>
           </div>
 
+          {/* Optional Certified Heritage Guide Selection */}
+          <div className="glass-card p-6 rounded-2xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-sm font-bold text-charcoal-900 dark:text-ivory-50">
+                <Compass className="w-4 h-4 text-gold-500 dark:text-gold-400" />
+                <span>4. Heritage Guide &amp; Monument Escort (Optional)</span>
+              </label>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gold-500/10 text-gold-700 dark:text-gold-300 border border-gold-500/25">
+                ASI Verified Guides
+              </span>
+            </div>
+            <p className="text-xs text-charcoal-600 dark:text-charcoal-300 font-light">
+              Add a verified guide to meet you at the monument gate, escort your group smoothly, and share historical insights.
+            </p>
+
+            <div className="grid grid-cols-1 gap-3">
+              {/* Self-Guided Option */}
+              <button
+                type="button"
+                onClick={() => {
+                  setNeedGuide(false);
+                  setSelectedGuideId('');
+                }}
+                className={`w-full p-4 rounded-xl border text-left flex items-center justify-between transition-all ${
+                  !needGuide
+                    ? 'border-gold-500 bg-gold-500/10 shadow-gold-glow'
+                    : 'border-sandstone-200 dark:border-white/[0.08] bg-white/80 dark:bg-navy-950/60 hover:border-gold-500/30'
+                }`}
+              >
+                <div>
+                  <span className="text-sm font-bold text-charcoal-900 dark:text-ivory-50 block">
+                    Self-Guided Visit (No Guide)
+                  </span>
+                  <span className="text-xs text-charcoal-500 dark:text-charcoal-400 font-light">
+                    Navigate independently using digital map directions on your pass.
+                  </span>
+                </div>
+                <span className="text-xs font-bold text-charcoal-700 dark:text-ivory-200 font-mono">
+                  ₹0
+                </span>
+              </button>
+
+              {/* Available Guides List */}
+              {guides.map((g) => {
+                const isSelected = needGuide && (selectedGuide?._id === g._id);
+                return (
+                  <button
+                    key={g._id}
+                    type="button"
+                    onClick={() => {
+                      setNeedGuide(true);
+                      setSelectedGuideId(g._id);
+                    }}
+                    className={`w-full p-4 rounded-xl border text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                      isSelected
+                        ? 'border-gold-500 bg-gold-500/10 shadow-gold-glow'
+                        : 'border-sandstone-200 dark:border-white/[0.08] bg-white/80 dark:bg-navy-950/60 hover:border-gold-500/30'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-charcoal-900 dark:text-ivory-50">
+                          {g.name}
+                        </span>
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                          {g.badgeId}
+                        </span>
+                        <span className="text-[10px] font-semibold text-charcoal-500 dark:text-charcoal-400">
+                          {g.experienceYears} yrs exp
+                        </span>
+                      </div>
+                      <p className="text-xs text-charcoal-600 dark:text-charcoal-300 font-light">
+                        {g.specialty} • Languages: {(g.languages || []).join(', ')}
+                      </p>
+                      <p className="text-[11px] text-gold-700 dark:text-gold-300 flex items-center gap-1.5 font-medium">
+                        <MapPin className="w-3 h-3 flex-shrink-0" />
+                        <span>Meet at: {g.meetingPoint}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 flex-shrink-0">
+                      <span className="text-sm font-bold text-gold-600 dark:text-gold-300 font-mono">
+                        {g.tourFee > 0 ? `+${formatINR(g.tourFee)}` : 'Free Escort'}
+                      </span>
+                      <span className="text-[10px] text-charcoal-500 dark:text-charcoal-400 flex items-center gap-1">
+                        <Phone className="w-3 h-3" /> {g.phone}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Primary Visitor Info */}
           <div className="glass-card p-6 rounded-2xl space-y-4">
             <label className="text-sm font-bold text-charcoal-900 dark:text-ivory-50 block">
-              4. Primary Visitor Contact Information
+              5. Primary Visitor Contact Information
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -653,10 +761,18 @@ export default function BookingFlowPage() {
                     {visitorCount} Ticket(s)
                   </span>
                 </div>
-                <div className="flex justify-between py-1">
+                <div className="flex justify-between py-1 border-b border-sandstone-200 dark:border-white/[0.04]">
                   <span>Ticket Price</span>
                   <span className="text-charcoal-800 dark:text-ivory-200">
                     {formatINR(unitPrice)} each
+                  </span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span>Heritage Guide</span>
+                  <span className="text-charcoal-800 dark:text-ivory-200 text-right">
+                    {selectedGuide
+                      ? `${selectedGuide.name} (${guideFee > 0 ? formatINR(guideFee) : 'Free'})`
+                      : 'Self-Guided'}
                   </span>
                 </div>
               </div>

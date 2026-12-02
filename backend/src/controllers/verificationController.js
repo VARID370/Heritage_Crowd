@@ -166,6 +166,8 @@ const verifyTicket = async (req, res, next) => {
       outcome: 'valid',
       message: 'Ticket Verified Successfully: Visitor Admitted',
       data: {
+        bookingId: checkedInBooking._id,
+        siteId: checkedInBooking.siteId,
         bookingReference: checkedInBooking.bookingReference,
         visitorName: checkedInBooking.visitorName,
         visitorCount: checkedInBooking.visitorCount,
@@ -175,6 +177,14 @@ const verifyTicket = async (req, res, next) => {
         checkedInAt: checkedInBooking.checkedInAt,
         verifiedBy: req.user.name,
         logId: log._id,
+        guide: checkedInBooking.guideName
+          ? {
+              name: checkedInBooking.guideName,
+              badgeId: checkedInBooking.guideBadgeId,
+              phone: checkedInBooking.guidePhone,
+              meetingPoint: checkedInBooking.guideMeetingPoint,
+            }
+          : null,
       },
     });
   } catch (error) {

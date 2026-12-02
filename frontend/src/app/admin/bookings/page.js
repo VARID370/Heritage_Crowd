@@ -16,9 +16,11 @@ import {
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { formatINR, formatDate } from '@/lib/utils';
+import CopyReferenceButton from '@/components/CopyReferenceButton';
 
 export default function AdminBookingsPage() {
   const [bookings, setBookings] = useState([]);
+  const [guides, setGuides] = useState([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -33,15 +35,35 @@ export default function AdminBookingsPage() {
       if (status) params.append('status', status);
       params.append('limit', '50');
 
-      const res = await api.get(`/admin/bookings?${params.toString()}`);
+      const [res, guidesRes] = await Promise.all([
+        api.get(`/admin/bookings?${params.toString()}`),
+        api.get('/admin/guides').catch(() => ({ success: false, data: [] })),
+      ]);
       if (res.success && Array.isArray(res.data)) {
         setBookings(res.data);
         setTotal(res.total || res.data.length);
+      }
+      if (guidesRes?.success && Array.isArray(guidesRes.data)) {
+        setGuides(guidesRes.data);
       }
     } catch (e) {
       console.warn('Error fetching bookings:', e);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleAssignGuide = async (bookingId, guideId) => {
+    try {
+      const res = await api.patch(`/admin/bookings/${bookingId}/assign-guide`, {
+        guideId: guideId || null,
+      });
+      if (res.success) {
+        setActionNotice(res.message);
+        fetchBookings();
+      }
+    } catch (err) {
+      alert(`Guide assignment failed: ${err.message}`);
     }
   };
 
@@ -148,6 +170,7 @@ export default function AdminBookingsPage() {
                   <th className="py-3 px-4">Date & Slot</th>
                   <th className="py-3 px-4">Visitor Details</th>
                   <th className="py-3 px-4">Pax / Total</th>
+                  <th className="py-3 px-4">Assigned Guide</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -156,7 +179,10 @@ export default function AdminBookingsPage() {
                 {bookings.map((b) => (
                   <tr key={b._id} className="hover:bg-white/[0.03] transition-colors">
                     <td className="py-3.5 px-4 font-mono font-bold text-gold-300">
-                      {b.bookingReference}
+                      <div className="flex items-center gap-2">
+                        <span>{b.bookingReference}</span>
+                        <CopyReferenceButton reference={b.bookingReference} showLabel={false} />
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 font-semibold text-ivory-100">
                       {b.siteId?.name || 'Heritage Monument'}
@@ -172,6 +198,32 @@ export default function AdminBookingsPage() {
                     <td className="py-3.5 px-4">
                       <div className="text-charcoal-200">{b.visitorCount} Person(s)</div>
                       <div className="font-bold text-gold-gradient">{formatINR(b.totalPrice)}</div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      {b.status === 'cancelled' ? (
+                        <span className="text-[11px] text-charcoal-500">—</span>
+                      ) : (
+                        <select
+                          value={b.guideId || ''}
+                          onChange={(e) => handleAssignGuide(b._id, e.target.value)}
+                          className="max-w-[170px] px-2.5 py-1.5 rounded-lg border border-white/[0.1] bg-navy-950 text-[11px] text-ivory-100 focus:outline-none focus:border-gold-500/50"
+                        >
+                          <option value="">Self-Guided (None)</option>
+                          {guides
+                            .filter(
+                              (g) =>
+                                g.isAvailable &&
+                                g.siteId &&
+                                b.siteId?._id &&
+                                String(g.siteId._id || g.siteId) === String(b.siteId._id)
+                            )
+                            .map((g) => (
+                              <option key={g._id} value={g._id}>
+                                {g.name} ({g.badgeId})
+                              </option>
+                            ))}
+                        </select>
+                      )}
                     </td>
                     <td className="py-3.5 px-4">
                       <span

@@ -93,6 +93,44 @@ const bookingSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    needGuide: {
+      type: Boolean,
+      default: false,
+    },
+    guideId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Guide',
+      default: null,
+    },
+    guideName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    guideBadgeId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    guidePhone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    guideLanguages: {
+      type: [String],
+      default: [],
+    },
+    guideMeetingPoint: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    guideFee: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,
